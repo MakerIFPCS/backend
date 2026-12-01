@@ -7,6 +7,7 @@ import com.maker.website.orders.dtos.ProductionOrderFileDTO;
 import com.maker.website.orders.dtos.ProductionOrderResponseDTO;
 import com.maker.website.orders.dtos.ReviewProductionOrderDTO;
 import com.maker.website.users.UserService;
+import com.maker.website.users.enums.UserRoleENUM;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -15,6 +16,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.text.Normalizer;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -101,6 +103,62 @@ public class ProductionOrderService {
         return new ProductionOrderResponseDTO(productionOrderRepository.save(order));
     }
 
+    @Transactional
+    public ProductionOrderResponseDTO reviewOrder(Long id, ReviewProductionOrderDTO review, Long authenticatedId) {
+        requireAdmin(authenticatedId);
+        return reviewOrder(id, review);
+    }
+
+    @Transactional
+    public ProductionOrderResponseDTO updateEstimatedCompletion(
+            Long id,
+            LocalDateTime estimatedCompletionAt,
+            Long authenticatedId
+    ) {
+        requireAdmin(authenticatedId);
+        if (estimatedCompletionAt == null) {
+            throw new IllegalArgumentException("Estimated completion date is required.");
+        }
+        ProductionOrderEntity order = findOrderForUpdate(id);
+        validateThreeDPrintingOrder(order);
+        order.setEstimatedCompletionAt(estimatedCompletionAt);
+        return new ProductionOrderResponseDTO(productionOrderRepository.save(order));
+    }
+
+    @Transactional
+    public ProductionOrderResponseDTO clearEstimatedCompletion(Long id, Long authenticatedId) {
+        requireAdmin(authenticatedId);
+        ProductionOrderEntity order = findOrderForUpdate(id);
+        validateThreeDPrintingOrder(order);
+        order.setEstimatedCompletionAt(null);
+        return new ProductionOrderResponseDTO(productionOrderRepository.save(order));
+    }
+
+    @Transactional
+    public ProductionOrderResponseDTO addComment(Long id, Long authenticatedId, String message) {
+        if (message == null || message.isBlank()) {
+            throw new IllegalArgumentException("Comment message is required.");
+        }
+        String normalizedMessage = message.trim();
+        if (normalizedMessage.length() > 2000) {
+            throw new IllegalArgumentException("Comment message must contain at most 2000 characters.");
+        }
+
+        var author = userService.findActiveUserById(authenticatedId);
+        ProductionOrderEntity order = findOrderForUpdate(id);
+        boolean isAdmin = author.getRole() == UserRoleENUM.ADMIN;
+        if (!isAdmin && (!order.getRequester().getId().equals(authenticatedId)
+                || order.getStatus() == ProductionOrderStatusENUM.REJECTED)) {
+            throw new AccessDeniedException("Only the requester can comment on their open orders.");
+        }
+
+        ProductionOrderCommentEntity comment = new ProductionOrderCommentEntity();
+        comment.setAuthor(author);
+        comment.setMessage(normalizedMessage);
+        order.addComment(comment);
+        return new ProductionOrderResponseDTO(productionOrderRepository.save(order));
+    }
+
     @Transactional(readOnly = true)
     public ProductionOrderFileDTO getFile(Long id, Long requesterId, boolean isAdmin) {
         ProductionOrderEntity order = productionOrderRepository.findById(id)
@@ -109,6 +167,23 @@ public class ProductionOrderService {
             throw new AccessDeniedException("Only the requester or an administrator can download this file.");
         }
         return new ProductionOrderFileDTO(order.getFileName(), order.getContentType(), order.getFileData());
+    }
+
+    private ProductionOrderEntity findOrderForUpdate(Long id) {
+        return productionOrderRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new IllegalArgumentException("Production order not found."));
+    }
+
+    private void validateThreeDPrintingOrder(ProductionOrderEntity order) {
+        if (order.getType() != ProductionOrderTypeENUM.THREE_D_PRINTING) {
+            throw new IllegalArgumentException("Estimated completion is only available for 3D printing orders.");
+        }
+    }
+
+    private void requireAdmin(Long authenticatedId) {
+        if (userService.findActiveUserById(authenticatedId).getRole() != UserRoleENUM.ADMIN) {
+            throw new AccessDeniedException("Only administrators can perform this action.");
+        }
     }
 
     private void validateRequest(

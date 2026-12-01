@@ -6,6 +6,7 @@ import com.maker.website.machines.enums.MachineStatusENUM;
 import com.maker.website.orders.dtos.ReviewProductionOrderDTO;
 import com.maker.website.users.UserEntity;
 import com.maker.website.users.UserService;
+import com.maker.website.users.enums.UserRoleENUM;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.security.access.AccessDeniedException;
@@ -15,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -181,6 +183,55 @@ class ProductionOrderServiceTest {
     }
 
     @Test
+    void requiresAdminToReviewOrder() {
+        when(userService.findActiveUserById(12L)).thenReturn(user());
+
+        assertThrows(AccessDeniedException.class, () -> productionOrderService.reviewOrder(
+                9L, new ReviewProductionOrderDTO(ProductionOrderStatusENUM.APPROVED, null), 12L));
+        verifyNoInteractions(productionOrderRepository);
+    }
+
+    @Test
+    void updatesAndClearsEstimatedCompletionForAdmin() {
+        ProductionOrderEntity order = order();
+        order.setType(ProductionOrderTypeENUM.THREE_D_PRINTING);
+        UserEntity admin = user();
+        admin.setId(99L);
+        admin.setRole(UserRoleENUM.ADMIN);
+        when(userService.findActiveUserById(99L)).thenReturn(admin);
+        when(productionOrderRepository.findByIdForUpdate(9L)).thenReturn(Optional.of(order));
+        when(productionOrderRepository.save(order)).thenReturn(order);
+        LocalDateTime completion = LocalDateTime.of(2026, 12, 15, 10, 30);
+
+        var updated = productionOrderService.updateEstimatedCompletion(9L, completion, 99L);
+        var cleared = productionOrderService.clearEstimatedCompletion(9L, 99L);
+
+        assertEquals(completion, updated.estimatedCompletionAt());
+        assertNull(cleared.estimatedCompletionAt());
+        verify(productionOrderRepository, times(2)).save(order);
+    }
+
+    @Test
+    void allowsOwnerToCommentAndRejectsOtherUsers() {
+        ProductionOrderEntity order = order();
+        when(userService.findActiveUserById(12L)).thenReturn(user());
+        when(productionOrderRepository.findByIdForUpdate(9L)).thenReturn(Optional.of(order));
+        when(productionOrderRepository.save(order)).thenReturn(order);
+
+        var result = productionOrderService.addComment(9L, 12L, "  Need help with this order.  ");
+
+        assertEquals("Need help with this order.", result.comments().get(0).message());
+        assertEquals(UserRoleENUM.USER.name(), result.comments().get(0).authorRole());
+
+        UserEntity otherUser = user();
+        otherUser.setId(99L);
+        when(userService.findActiveUserById(99L)).thenReturn(otherUser);
+        assertThrows(AccessDeniedException.class,
+                () -> productionOrderService.addComment(9L, 99L, "Not my order."));
+        verify(productionOrderRepository, times(1)).save(order);
+    }
+
+    @Test
     void returnsFilesOnlyToTheRequesterOrAdministrator() {
         ProductionOrderEntity order = order();
         order.setFileName("model.stl");
@@ -207,6 +258,7 @@ class ProductionOrderServiceTest {
         user.setId(12L);
         user.setName("Request User");
         user.setEmail("user@example.test");
+        user.setRole(UserRoleENUM.USER);
         return user;
     }
 

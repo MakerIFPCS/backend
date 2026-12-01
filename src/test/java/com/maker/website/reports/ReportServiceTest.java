@@ -1,7 +1,5 @@
 package com.maker.website.reports;
 
-import com.maker.website.agendamentos.AgendamentoEntity;
-import com.maker.website.agendamentos.AgendamentoRepository;
 import com.maker.website.loans.LoanRequestEntity;
 import com.maker.website.loans.LoanRequestItemEntity;
 import com.maker.website.loans.LoanRequestRepository;
@@ -34,7 +32,6 @@ class ReportServiceTest {
     @Mock UserRepository userRepository;
     @Mock MachineRepository machineRepository;
     @Mock MaterialRepository materialRepository;
-    @Mock AgendamentoRepository agendamentoRepository;
     @Mock LoanRequestRepository loanRequestRepository;
     @InjectMocks ReportService service;
 
@@ -70,13 +67,6 @@ class ReportServiceTest {
         material.setCreatedAt(occurredAt);
         when(materialRepository.findAll()).thenReturn(List.of(material));
 
-        AgendamentoEntity appointment = new AgendamentoEntity();
-        appointment.setRequesterName("Bruno");
-        appointment.setCode("#1");
-        appointment.setDate("2026-12-01");
-        appointment.setCreatedAt(occurredAt);
-        when(agendamentoRepository.findAll()).thenReturn(List.of(appointment));
-
         UserEntity requester = new UserEntity();
         requester.setName("Carla");
         LoanRequestEntity loan = new LoanRequestEntity();
@@ -97,7 +87,7 @@ class ReportServiceTest {
 
         var report = service.getActivityReport(null, null);
 
-        assertEquals(5, report.events().size());
+        assertEquals(4, report.events().size());
         assertEquals("USUÁRIO", report.events().get(0).category());
         verify(eventRepository).findAllByOrderByOccurredAtDescIdDesc();
     }
@@ -111,7 +101,6 @@ class ReportServiceTest {
         when(userRepository.findAll()).thenReturn(List.of());
         when(machineRepository.findAll()).thenReturn(List.of());
         when(materialRepository.findAll()).thenReturn(List.of());
-        when(agendamentoRepository.findAll()).thenReturn(List.of());
         when(loanRequestRepository.findAllByOrderByCreatedAtDesc()).thenReturn(List.of());
 
         assertTrue(service.getActivityReport(from, to).events().isEmpty());
