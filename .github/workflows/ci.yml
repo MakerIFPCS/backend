@@ -27,6 +27,18 @@ jobs:
           java-version: '25'
           cache: maven
 
+      - name: Download Maven
+        run: |
+          for attempt in 1 2 3; do
+            if ./mvnw --version; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            sleep "$((attempt * 5))"
+          done
+
       - name: Run tests and generate coverage
         run: ./mvnw clean verify
 
