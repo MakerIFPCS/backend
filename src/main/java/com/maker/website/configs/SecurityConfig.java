@@ -50,6 +50,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/orders/*/file").authenticated()
                         .requestMatchers(HttpMethod.PATCH, "/api/orders/*/status").hasRole("ADMIN")
                         .requestMatchers("/api/reports/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/machines/reports").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/machines/*/reports").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/machines/**").authenticated()
                         .requestMatchers("/api/machines/**").hasRole("ADMIN")
                         .requestMatchers("/api/agendamentos/**").hasRole("ADMIN")
