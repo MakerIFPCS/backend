@@ -7,6 +7,7 @@ public record CreateLoanRequestDTO(
         List<LoanRequestItemDTO> items,
         LocalDate pickupDate,
         LocalDate returnDate,
-        String reason
+        String reason,
+        Boolean termsAccepted
 ) {
 }

@@ -55,6 +55,9 @@ public class LoanRequestService {
         if (dto.reason().trim().length() > MAX_REASON_LENGTH) {
             throw new IllegalArgumentException("The reason must contain at most 1000 characters.");
         }
+        if (!Boolean.TRUE.equals(dto.termsAccepted())) {
+            throw new IllegalArgumentException("You must accept the laboratory rules and terms of responsibility.");
+        }
 
         LoanRequestEntity request = new LoanRequestEntity();
         request.setRequester(userService.findActiveUserById(requesterId));
@@ -62,6 +65,7 @@ public class LoanRequestService {
         request.setReturnDate(dto.returnDate());
         request.setReason(dto.reason().trim());
         request.setStatus(LoanRequestStatusENUM.PENDING);
+        request.setTermsAcceptedAt(java.time.LocalDateTime.now());
 
         Set<String> selectedItems = new HashSet<>();
         for (LoanRequestItemDTO requestedItem : dto.items()) {

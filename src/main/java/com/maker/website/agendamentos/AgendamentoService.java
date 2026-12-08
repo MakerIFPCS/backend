@@ -27,8 +27,12 @@ public class AgendamentoService {
     @Transactional
     public AgendamentoResponseDTO create(AgendamentoRequestDTO request, Long actorId) {
         validate(request);
+        if (!Boolean.TRUE.equals(request.termsAccepted())) {
+            throw new IllegalArgumentException("You must accept the laboratory rules and terms of responsibility.");
+        }
         AgendamentoEntity entity = new AgendamentoEntity();
         apply(entity, request);
+        entity.setTermsAcceptedAt(java.time.LocalDateTime.now());
         AgendamentoEntity saved = repository.save(entity);
         if (saved.getCode() == null || saved.getCode().isBlank()) {
             saved.setCode(String.format("#%04d", saved.getId()));

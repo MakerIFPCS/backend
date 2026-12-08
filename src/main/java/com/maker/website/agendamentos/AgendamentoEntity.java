@@ -53,6 +53,7 @@ public class AgendamentoEntity {
     private String rejectionReason;
     private String decidedAt;
     private String decidedBy;
+    private LocalDateTime termsAcceptedAt;
     private LocalDateTime createdAt;
 
     @PrePersist

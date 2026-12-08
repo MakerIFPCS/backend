@@ -27,6 +27,7 @@ public record AgendamentoResponseDTO(
         String rejectionReason,
         String decidedAt,
         String decidedBy,
+        LocalDateTime termsAcceptedAt,
         LocalDateTime createdAt
 ) {
     public AgendamentoResponseDTO(AgendamentoEntity entity) {
@@ -52,6 +53,7 @@ public record AgendamentoResponseDTO(
                 entity.getRejectionReason(),
                 entity.getDecidedAt(),
                 entity.getDecidedBy(),
+                entity.getTermsAcceptedAt(),
                 entity.getCreatedAt()
         );
     }

@@ -17,6 +17,7 @@ public record LoanRequestResponseDTO(
         String reason,
         LoanRequestStatusENUM status,
         String adminNotes,
+        LocalDateTime termsAcceptedAt,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {
@@ -31,6 +32,7 @@ public record LoanRequestResponseDTO(
                 request.getReason(),
                 request.getStatus(),
                 request.getAdminNotes(),
+                request.getTermsAcceptedAt(),
                 request.getCreatedAt(),
                 request.getUpdatedAt()
         );

@@ -57,10 +57,11 @@ public class ProductionOrderController {
             @RequestParam(required = false) String notes,
             @RequestParam String dimensions,
             @RequestParam MultipartFile file,
+            @RequestParam(defaultValue = "false") boolean termsAccepted,
             Authentication authentication
     ) throws IOException {
         return ResponseEntity.status(HttpStatus.CREATED).body(productionOrderService.createOrder(
-                (Long) authentication.getPrincipal(), type, machineId, notes, dimensions, file));
+                (Long) authentication.getPrincipal(), type, machineId, notes, dimensions, file, termsAccepted));
     }
 
     @PatchMapping("/{id}/status")

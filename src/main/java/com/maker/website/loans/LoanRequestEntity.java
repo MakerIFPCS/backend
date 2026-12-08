@@ -61,6 +61,8 @@ public class LoanRequestEntity {
     @Column(columnDefinition = "text")
     private String adminNotes;
 
+    private LocalDateTime termsAcceptedAt;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 

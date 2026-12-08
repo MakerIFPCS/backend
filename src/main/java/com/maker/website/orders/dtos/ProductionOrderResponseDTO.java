@@ -21,6 +21,7 @@ public record ProductionOrderResponseDTO(
         ProductionOrderStatusENUM status,
         String adminNotes,
         LocalDateTime estimatedCompletionAt,
+        LocalDateTime termsAcceptedAt,
         List<ProductionOrderCommentResponseDTO> comments,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
@@ -40,6 +41,7 @@ public record ProductionOrderResponseDTO(
                 order.getStatus(),
                 order.getAdminNotes(),
                 order.getEstimatedCompletionAt(),
+                order.getTermsAcceptedAt(),
                 order.getComments().stream().map(ProductionOrderCommentResponseDTO::new).toList(),
                 order.getCreatedAt(),
                 order.getUpdatedAt()

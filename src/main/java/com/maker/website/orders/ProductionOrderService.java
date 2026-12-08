@@ -50,6 +50,22 @@ public class ProductionOrderService {
             String dimensions,
             MultipartFile file
     ) throws IOException {
+        return createOrder(requesterId, type, machineId, notes, dimensions, file, true);
+    }
+
+    @Transactional
+    public ProductionOrderResponseDTO createOrder(
+            Long requesterId,
+            ProductionOrderTypeENUM type,
+            Long machineId,
+            String notes,
+            String dimensions,
+            MultipartFile file,
+            boolean termsAccepted
+    ) throws IOException {
+        if (!termsAccepted) {
+            throw new IllegalArgumentException("You must accept the laboratory rules and terms of responsibility.");
+        }
         validateRequest(type, machineId, notes, dimensions, file);
         var requester = userService.findActiveUserById(requesterId);
 
@@ -85,6 +101,7 @@ public class ProductionOrderService {
         order.setNotes(notes == null ? "" : notes.trim());
         order.setDimensions(dimensions.trim());
         order.setStatus(ProductionOrderStatusENUM.PENDING);
+        order.setTermsAcceptedAt(LocalDateTime.now());
         return new ProductionOrderResponseDTO(productionOrderRepository.save(order));
     }
 

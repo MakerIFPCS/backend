@@ -53,6 +53,10 @@ class AgendamentoServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.create(requestWith("name", "email", null, null, null), 1L));
         assertThrows(IllegalArgumentException.class, () -> service.create(requestWith("name", "email", "date", "Invalid", null), 1L));
         assertThrows(IllegalArgumentException.class, () -> service.create(requestWith("name", "email", "date", null, List.of("bad|name")), 1L));
+        assertThrows(IllegalArgumentException.class, () -> service.create(
+                new AgendamentoRequestDTO(null, "Ana", "Aluno", "Curso", "ana@example.com", "1", "2026-12-01", "terça",
+                        "10:00", "11:00", "purpose", "reason", "description", List.of("Laser"), "Aguardando análise",
+                        "workstation", null, null, null, null, false), 1L));
         when(repository.findById(99L)).thenReturn(Optional.empty());
         assertThrows(IllegalArgumentException.class, () -> service.findById(99L));
     }
@@ -69,6 +73,6 @@ class AgendamentoServiceTest {
                                               List<String> equipment, String code) {
         return new AgendamentoRequestDTO(code, name, "Aluno", "Curso", email, "1", date, "terça",
                 "10:00", "11:00", "purpose", "reason", "description", equipment, status,
-                "workstation", null, null, null, null);
+                "workstation", null, null, null, null, true);
     }
 }

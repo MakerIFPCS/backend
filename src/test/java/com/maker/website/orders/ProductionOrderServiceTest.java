@@ -253,6 +253,23 @@ class ProductionOrderServiceTest {
         assertEquals(1, productionOrderService.getAllOrders().size());
     }
 
+    @Test
+    void rejectsOrderWhenTermsAreNotAcceptedAndRecordsTimestampWhenAccepted() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", "model.stl", "model/stl", new byte[]{1});
+        assertThrows(IllegalArgumentException.class, () -> productionOrderService.createOrder(
+                12L, ProductionOrderTypeENUM.LASER_CUTTING, null, null, "Width 20 cm", file, false));
+
+        UserEntity requester = user();
+        when(userService.findActiveUserById(12L)).thenReturn(requester);
+        when(productionOrderRepository.save(any(ProductionOrderEntity.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        var result = productionOrderService.createOrder(
+                12L, ProductionOrderTypeENUM.LASER_CUTTING, null, null, "Width 20 cm", file, true);
+
+        assertNotNull(result.termsAcceptedAt());
+    }
+
     private UserEntity user() {
         UserEntity user = new UserEntity();
         user.setId(12L);

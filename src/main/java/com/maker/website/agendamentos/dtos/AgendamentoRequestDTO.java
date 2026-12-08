@@ -22,6 +22,7 @@ public record AgendamentoRequestDTO(
         String adminNotes,
         String rejectionReason,
         String decidedAt,
-        String decidedBy
+        String decidedBy,
+        Boolean termsAccepted
 ) {
 }

@@ -75,6 +75,8 @@ public class ProductionOrderEntity {
 
     private LocalDateTime estimatedCompletionAt;
 
+    private LocalDateTime termsAcceptedAt;
+
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
     @OrderBy("createdAt ASC, id ASC")
     private List<ProductionOrderCommentEntity> comments = new ArrayList<>();
